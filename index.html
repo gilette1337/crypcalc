@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Crypto Profit Simulator (IDR)</title>
+  <style>
+    :root{
+      --bg:#1f1f1f;
+      --panel:#2a2a2a;
+      --panel2:#252525;
+      --text:#eaeaea;
+      --muted:#b8b8b8;
+      --line:#3a3a3a;
+      --green:#34d399;
+      --danger:#ff6b6b;
+      --shadow: 0 12px 30px rgba(0,0,0,.35);
+      --radius:14px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Noto Sans", "Helvetica Neue", sans-serif;
+      background: radial-gradient(1200px 600px at 20% 10%, #2a2a2a 0%, var(--bg) 55%, #141414 100%);
+      color:var(--text);
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+    }
+
+    .wrap{
+      width:min(1180px, 100%);
+      display:grid;
+      gap:16px;
+    }
+
+    /* Header */
+    .header{
+      background: linear-gradient(180deg, var(--panel) 0%, var(--panel2) 100%);
+      border:1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding:18px 18px 14px;
+    }
+    .titleRow{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      flex-wrap:wrap;
+      margin-bottom:8px;
+    }
+    .title{
+      margin:0;
+      font-weight:900;
+      letter-spacing:.2px;
+      font-size:20px;
+      display:flex;
+      align-items:center;
+      gap:10px;
+    }
+    .badge{
+      font-size:12px;
+      padding:4px 10px;
+      border-radius:999px;
+      background:#101010;
+      border:1px solid var(--line);
+      color:var(--muted);
+      white-space:nowrap;
+    }
+    .sub{
+      margin:0;
+      color:var(--muted);
+      font-size:13px;
+      line-height:1.45;
+    }
+
+    /* Cards */
+    .card{
+      background: linear-gradient(180deg, var(--panel) 0%, var(--panel2) 100%);
+      border:1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding:16px;
+    }
+
+    /* Top inputs row: 4 cards in one line (desktop) */
+    .inputsRow{
+      display:grid;
+      grid-template-columns: 1fr 1fr 1fr 1fr;
+      gap:14px;
+      align-items:stretch;
+    }
+    @media (max-width: 1100px){
+      .inputsRow{ grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 620px){
+      .inputsRow{ grid-template-columns: 1fr; }
+    }
+
+    label{
+      display:block;
+      font-size:13px;
+      color:var(--muted);
+      margin:0 0 8px;
+    }
+    .input{
+      width:100%;
+      background:#141414;
+      border:1px solid var(--line);
+      color:var(--text);
+      padding:12px 12px;
+      border-radius:12px;
+      outline:none;
+      font-size:16px;
+      transition: border .15s ease, transform .1s ease;
+    }
+    .input:focus{ border-color:#6b7280; transform: translateY(-1px); }
+
+    .hint{
+      margin-top:10px;
+      font-size:13px;
+      color:var(--muted);
+      line-height:1.4;
+      min-height:18px;
+    }
+    .hint .green{ color:var(--green); font-weight:800; }
+
+    .actions{
+      display:flex;
+      gap:10px;
+      margin-top:12px;
+      justify-content:flex-end;
+      flex-wrap:wrap;
+    }
+    button{
+      border:1px solid var(--line);
+      background:#121212;
+      color:var(--text);
+      padding:10px 14px;
+      border-radius:12px;
+      cursor:pointer;
+      font-weight:800;
+      letter-spacing:.2px;
+      transition: transform .08s ease, border .15s ease;
+    }
+    button:hover{ border-color:#6b7280; }
+    button:active{ transform: translateY(1px); }
+
+    /* Results */
+    .results{
+      text-align:center;
+      padding:22px 16px;
+    }
+    .results .line{
+      margin:10px 0;
+      font-size:18px;
+      font-weight:900;
+      line-height:1.25;
+    }
+    .results .val{
+      color:var(--green);
+      font-weight:1000;
+    }
+    .results .small{
+      margin-top:10px;
+      font-size:13px;
+      color:var(--muted);
+      font-weight:650;
+    }
+    .error{
+      color:var(--danger);
+      font-weight:800;
+      margin-top:10px;
+      text-align:center;
+      display:none;
+    }
+    .footerNote{
+      text-align:center;
+      color:var(--muted);
+      font-size:12px;
+      margin-top:6px;
+    }
+
+    .mono{
+      font-variant-numeric: tabular-nums;
+      font-feature-settings:"tnum" 1;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div class="titleRow">
+        <h1 class="title">Crypto Profit Simulator</h1>
+        <div class="badge">IDR Only</div>
+      </div>
+      <p class="sub">
+        Type prices like <span class="mono">900000</span>, <span class="mono">913.000</span>, <span class="mono">913,000</span>, or tiny values like <span class="mono">0,000145</span>.
+        Click an input to edit raw numbers; click outside to auto-format to IDR.
+      </p>
+    </div>
+
+    <!-- ALL INPUTS IN ONE LINE (DESKTOP): Crypto Name | Current Price | Investment | Target Price -->
+    <div class="inputsRow">
+      <div class="card">
+        <label for="cryptoName">Crypto Name (optional)</label>
+        <input id="cryptoName" class="input mono" autocomplete="off" placeholder="e.g. LTC" />
+        <div class="hint">Shown after your crypto amount.</div>
+      </div>
+
+      <div class="card">
+        <label for="priceNow">Enter Current Crypto Price (IDR)</label>
+        <input id="priceNow" class="input mono" inputmode="decimal" autocomplete="off" placeholder="e.g. 900000 or 0,000145" />
+        <div class="hint" id="hintPriceNow"></div>
+      </div>
+
+      <div class="card">
+        <label for="investment">Enter Investment (IDR)</label>
+        <input id="investment" class="input mono" inputmode="decimal" autocomplete="off" placeholder="e.g. 1000000" />
+        <div class="hint" id="hintInvestment"></div>
+      </div>
+
+      <div class="card">
+        <label for="priceTarget">Enter Target Crypto Price (IDR)</label>
+        <input id="priceTarget" class="input mono" inputmode="decimal" autocomplete="off" placeholder="e.g. 913000" />
+        <div class="hint" id="hintPriceTarget"></div>
+        <div class="actions">
+          <button id="btnReset">Reset</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Info box matches full width of the row above -->
+    <div class="card results">
+      <div class="line">Investing <span class="val mono" id="outInvest">Rp. —</span></div>
+      <div class="line">You will have <span class="val mono" id="outCrypto">—</span></div>
+      <div class="line">Your percentage profit is <span class="val mono" id="outPercent">—</span></div>
+      <div class="line">Your IDR profit is <span class="val mono" id="outProfit">Rp. —</span></div>
+
+      <div class="small" id="outExtra"></div>
+      <div class="error" id="outError"></div>
+      <div class="footerNote">Tip: paste values with dots/commas; it will try to understand Indonesian & US-style formats.</div>
+    </div>
+  </div>
+
+  <script>
+    // ---------- Parsing & Formatting ----------
+    function parseFlexibleNumber(str) {
+      if (str == null) return NaN;
+      let s = String(str).trim();
+      if (!s) return NaN;
+
+      // Remove currency label and other characters (keep digits, dot, comma, minus)
+      s = s.replace(/rp/gi, "").replace(/[^\d.,-]/g, "");
+      if (!s || s === "-" || s === "," || s === ".") return NaN;
+
+      const hasComma = s.includes(",");
+      const hasDot = s.includes(".");
+
+      // If both present: whichever appears last is decimal separator
+      if (hasComma && hasDot) {
+        const lastComma = s.lastIndexOf(",");
+        const lastDot = s.lastIndexOf(".");
+        const decimalSep = lastComma > lastDot ? "," : ".";
+        const thousandSep = decimalSep === "," ? "." : ",";
+
+        s = s.split(thousandSep).join("");
+        if (decimalSep === ",") s = s.replace(",", ".");
+        const parts = s.split(".");
+        if (parts.length > 2) s = parts.shift() + "." + parts.join("");
+        const n = Number(s);
+        return Number.isFinite(n) ? n : NaN;
+      }
+
+      // Only comma: decide decimal vs thousands
+      if (hasComma && !hasDot) {
+        const [a, b = ""] = s.split(",");
+        if (b.length === 3 && a.length >= 1) s = a + b; // thousands
+        else s = a + "." + b; // decimal
+        const n = Number(s);
+        return Number.isFinite(n) ? n : NaN;
+      }
+
+      // Only dot: decide decimal vs thousands
+      if (hasDot && !hasComma) {
+        const [a, b = ""] = s.split(".");
+        if (b.length === 3 && a.length >= 1) s = a + b; // thousands
+        const n = Number(s);
+        return Number.isFinite(n) ? n : NaN;
+      }
+
+      const n = Number(s);
+      return Number.isFinite(n) ? n : NaN;
+    }
+
+    function formatIDR(value, opts = {}) {
+      if (!Number.isFinite(value)) return "Rp. —";
+      const abs = Math.abs(value);
+      const maxFrac = (abs > 0 && abs < 1) ? 12 : 2;
+      const minFrac = opts.minFrac ?? 2;
+
+      const nf = new Intl.NumberFormat("id-ID", {
+        style: "currency",
+        currency: "IDR",
+        minimumFractionDigits: Math.min(minFrac, maxFrac),
+        maximumFractionDigits: maxFrac
+      });
+
+      // Make it "Rp." like you want
+      return nf.format(value).replace(/^Rp\b/, "Rp.");
+    }
+
+    // Crypto amount: show up to 8 decimals, trim trailing zeros
+    function formatCryptoAmount8(x) {
+      if (!Number.isFinite(x)) return "—";
+      if (x === 0) return "0";
+      return x.toFixed(8).replace(/\.?0+$/, "");
+    }
+
+    // Percentage: show 2 decimals (example: 9.289617% -> 9.28%)
+    function formatPercent2(p) {
+      if (!Number.isFinite(p)) return "—";
+      return p.toFixed(2) + "%";
+    }
+
+    // ---------- UI: focus shows raw, blur shows formatted ----------
+    function attachMoneyInputBehavior(el, hintEl) {
+      el.dataset.raw = "";
+
+      el.addEventListener("focus", () => {
+        const raw = el.dataset.raw || el.value || "";
+        el.value = raw;
+        el.select();
+      });
+
+      el.addEventListener("blur", () => {
+        const n = parseFlexibleNumber(el.value);
+        if (Number.isFinite(n)) {
+          el.dataset.raw = String(n);
+          el.value = formatIDR(n);
+          hintEl.textContent = "";
+        } else {
+          el.dataset.raw = el.value.trim();
+          hintEl.textContent = "Invalid number format.";
+        }
+        computeAndRender();
+      });
+
+      el.addEventListener("input", computeAndRender);
+    }
+
+    // ---------- Calculation ----------
+    const $ = (id) => document.getElementById(id);
+
+    const cryptoNameEl = $("cryptoName");
+    const priceNowEl   = $("priceNow");
+    const investEl     = $("investment");
+    const priceTgtEl   = $("priceTarget");
+
+    const hintPriceNow    = $("hintPriceNow");
+    const hintInvestment  = $("hintInvestment");
+    const hintPriceTarget = $("hintPriceTarget");
+
+    const outInvest  = $("outInvest");
+    const outCrypto  = $("outCrypto");
+    const outPercent = $("outPercent");
+    const outProfit  = $("outProfit");
+    const outExtra   = $("outExtra");
+    const outError   = $("outError");
+
+    function getNumericFromInput(el){
+      const v = (el === document.activeElement) ? el.value : (el.dataset.raw || el.value);
+      return parseFlexibleNumber(v);
+    }
+
+    function computeAndRender() {
+      const priceNow = getNumericFromInput(priceNowEl);
+      const invest   = getNumericFromInput(investEl);
+      const priceTgt = getNumericFromInput(priceTgtEl);
+      const coinName = (cryptoNameEl.value || "").trim();
+
+      outError.style.display = "none";
+      outError.textContent = "";
+      hintPriceNow.textContent = "";
+      hintPriceTarget.textContent = "";
+
+      // Live hint under investment: how much crypto you get
+      if (Number.isFinite(priceNow) && priceNow > 0 && Number.isFinite(invest) && invest >= 0) {
+        const cryptoAmt = invest / priceNow;
+        hintInvestment.innerHTML =
+  `You will have <span class="green mono">${formatCryptoAmount8(cryptoAmt)}${coinName ? (" " + coinName) : ""}</span>`;
+      } else {
+        hintInvestment.textContent = "";
+      }
+
+      const hasAll =
+        Number.isFinite(priceNow) && priceNow > 0 &&
+        Number.isFinite(invest) && invest >= 0 &&
+        Number.isFinite(priceTgt) && priceTgt >= 0;
+
+      if (!hasAll) {
+        outInvest.textContent = "Rp. —";
+        outCrypto.textContent = "—";
+        outPercent.textContent = "—";
+        outProfit.textContent = "Rp. —";
+        outExtra.textContent = "";
+        return;
+      }
+
+      const cryptoAmount = invest / priceNow;
+      const targetValue  = cryptoAmount * priceTgt;
+      const profitIDR    = targetValue - invest;
+      const percent      = (invest === 0) ? NaN : (profitIDR / invest) * 100;
+
+      outInvest.textContent = formatIDR(invest);
+
+      const cryptoText = formatCryptoAmount8(cryptoAmount) + (coinName ? (" " + coinName) : "");
+      outCrypto.textContent = cryptoText;
+
+      outPercent.textContent = (invest === 0) ? "—" : formatPercent2(percent);
+      outProfit.textContent = formatIDR(profitIDR);
+
+      outExtra.textContent =
+        `Target value: ${formatIDR(targetValue)} • Crypto amount stays: ${formatCryptoAmount8(cryptoAmount)}${coinName ? (" " + coinName) : ""}`;
+    }
+
+    $("btnReset").addEventListener("click", () => {
+      cryptoNameEl.value = "";
+      [priceNowEl, investEl, priceTgtEl].forEach(el => { el.value = ""; el.dataset.raw = ""; });
+      hintPriceNow.textContent = "";
+      hintInvestment.textContent = "";
+      hintPriceTarget.textContent = "";
+      outError.style.display = "none";
+      computeAndRender();
+      cryptoNameEl.focus();
+    });
+
+    attachMoneyInputBehavior(priceNowEl, hintPriceNow);
+    attachMoneyInputBehavior(investEl, hintInvestment);
+    attachMoneyInputBehavior(priceTgtEl, hintPriceTarget);
+
+    cryptoNameEl.addEventListener("input", computeAndRender);
+
+    computeAndRender();
+  </script>
+</body>
+</html>
